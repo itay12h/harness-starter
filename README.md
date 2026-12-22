@@ -26,76 +26,42 @@ Your first **harness**: the layer around the model that makes Claude work on
 | `scripts/` + `tests/` | Logic that never changes, as code with a test |
 | `plan.md` | Goal, source of truth, check query |
 
-## Workshop exercise: install, diagnose, strengthen (25 min)
+## Getting started
 
-**Before:** VS Code with the Claude Code extension (latest version) and Python 3 (the guard hook runs on it).
+You need VS Code with the Claude Code extension, Python 3 (the guard hook runs
+on it) and git.
 
-### 1. Install (3 min)
-In VS Code: Open Folder → create an empty folder (e.g. `my-task`) → Open → Trust.
-Open the Claude panel and ask in plain words:
-> Clone github.com/itay12h/harness-starter, branch cloudinary, into this folder (not a subfolder).
+1. In VS Code, open an empty folder and trust it.
+2. Clone this branch into it:
+   `git clone -b cloudinary https://github.com/itay12h/harness-starter.git .`
+   (or ask Claude in the panel to do it).
+3. Start a new chat so the skills load, and type `/` to see them.
 
-Click Yes when it asks to run `git clone`. Then start a new chat (+) so the
-skills load, and type `/`: you should see `harvest`.
+## Find what to build
 
-### 2. Diagnose (10 min)
 > /harvest My past work is in: _<your folders>_
 
-Three sub-agents scan in parallel: your Claude Code history, the skills you
-already have, your folders. Claude may ask to read `~/.claude`: allow it.
-`recommendations.md` lists what to build, tagged script, skill or agent.
-Claude Desktop and claude.ai chats live on the server, so harvest reads Claude
-Code history only.
+Three read-only sub-agents scan in parallel: your Claude Code history, the
+skills you already have, and your folders. The result is `recommendations.md`
+(not committed): what to build, tagged script, skill or agent. Claude Desktop
+and claude.ai chats live on the server, so only Claude Code history is read.
 
-### 3. Strengthen (12 min)
-Pick one of the top 3 and ask Claude to build it into the harness:
+Then pick one and ask Claude to build it, for example:
 > Build #1 from recommendations.md.
 
 A sub-agent goes in `.claude/agents/`, a skill in `.claude/skills/`, a script
-with a test in `scripts/`. Then run it once.
+with a test in `scripts/`.
 
-**Done = one new thing in your harness.**
+## Audit your instructions
 
-## Separate step: audit your instructions
-
-Not part of the exercise above. Built into Claude Code (2.1.283 or later):
+Built into Claude Code (2.1.283 or later):
 > /doctor prompt-audit
 
 It reads CLAUDE.md, rules, skills and sub-agents, finds stale paths,
 contradictions and lines the current model no longer needs, and proposes a
 diff. It changes nothing until you say so.
 
-## Clone blocked? Backup prompt
-
-On some company laptops cloning from a personal GitHub is blocked. Open an
-empty folder in VS Code, open the Claude panel, and paste this. It builds the
-same harness by hand (about 3 minutes):
-
-> Build a data-team harness in this empty folder, for Snowflake analysts. Create:
-> 1. `CLAUDE.md` (under 60 lines): anchor task placeholder; source of truth is
->    Snowflake tables, never exports or other artifacts; field meanings live in
->    `docs/fields.md`; production is read-only, writes go only to `SANDBOX_<name>`;
->    every number needs the check query in `plan.md` to pass; fixed logic goes in
->    `scripts/` with a test.
-> 2. `.claude/settings.json` with a PreToolUse hook on `Bash|mcp__.*` that runs
->    `.claude/hooks/security_guard.py`. The script reads the tool input as JSON from
->    stdin and exits 2 (blocked) on INSERT, UPDATE…SET, DELETE, MERGE, TRUNCATE, DROP,
->    CREATE, ALTER or COPY INTO aimed at any schema not starting with SANDBOX_, DEV or
->    SCRATCH. Also deny Read and Edit of `.env`.
-> 3. `.claude/skills/plan/SKILL.md`: interview me first, then write `plan.md` at the
->    root with Goal, Source of truth, Check query, Steps, and AI vs code.
-> 4. `.claude/agents/data-reviewer.md`: read-only (Read, Grep, Glob), checks work
->    against plan.md and docs/fields.md, returns findings most severe first.
-> 5. `docs/fields.md`, `scripts/` and
->    `tests/` folders, and a `.gitignore` with `CLAUDE.local.md`,
->    `.claude/settings.local.json`, `.env`.
-> 6. `git init` and a first commit.
-> Then tell me to start a new chat so the skills load.
-
-After that, `/harvest` is only in the full repo, so ask Claude instead: "Look at my folders and suggest one agent, skill or
-script worth building here."
-
-## Extra: the Ralph loop (advanced)
+## The Ralph loop (advanced)
 
 `ralph/` runs a task list to done, one task per fresh session, with a hard cap
 on rounds. Each round reads the task list, does one task, runs the gate, and

@@ -1,5 +1,3 @@
-# dependencies
-node_modules/
 __pycache__/
 *.pyc
 .venv/
@@ -8,10 +6,15 @@ venv/
 # secrets — never commit these
 .env
 .env.*
-!.env.example
-
-# ralph loop state
-DONE.txt
 
 # os
 .DS_Store
+
+# personal, never committed
+CLAUDE.local.md
+.claude/settings.local.json
+.pytest_cache/
+recommendations.md
+
+# ralph loop state
+DONE.txt

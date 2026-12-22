@@ -1,99 +1,102 @@
-# Harness Starter
+# Harness Starter: data team edition
 
-A **clone-this-to-start** Claude Code project. It's not an app — it's the
-**harness**: the layer you wrap around the model so it can work on your codebase
-reliably, check its own work, and run in a loop without you babysitting it.
+Your first **harness**: the layer around the model that makes Claude work on
+*your* data, check its own numbers, and stay out of production.
 
-> `Agent = Model + Harness.` The model you rent. The harness is yours — and it's
-> where the leverage is. This repo is a ready-made one.
+> `Agent = Model + Harness.` Everyone rents the same model. The harness is yours.
 
-Language-neutral skeleton, generalized from Cole Medin's
-[harness-engineering-demo](https://github.com/coleam00/harness-engineering-demo).
-Bring your own app; keep the `.claude/` + `ralph/` layer.
+## What's inside
 
-## What's in the box
+| File | What it does |
+|---|---|
+| `CLAUDE.md` | Team instructions, loaded every session |
+| `CLAUDE.local.example.md` | Copy to `CLAUDE.local.md` for your own notes (never committed) |
+| `.claude/settings.json` | Blocks reading `.env`, wires the three hooks |
+| `.claude/hooks/security_guard.py` | Before an action: blocks any SQL write outside a `SANDBOX_` schema |
+| `.claude/hooks/post_tool_use_lint.py` | After an edit: lints the file and reports back (never blocks) |
+| `.claude/hooks/stop_validate.py` | Before Claude finishes: runs `scripts/validate.sh`, and won't let it stop while tests fail |
+| `.claude/skills/harvest/` | `/harvest`: three sub-agents scan your past work and recommend what to build |
+| `.claude/skills/plan/` | `/plan`: writes `plan.md` with a source of truth and a check query |
+| `.claude/skills/implement/` | `/implement`: builds an approved plan one step at a time |
+| `.claude/skills/validate/` | `/validate`: runs the gate and reports pass or fail |
+| `.claude/skills/review/` | `/review`: hands the work to the read-only `data-reviewer` |
+| `.claude/agents/` | `data-reviewer` + the three harvest scanners, all read-only |
+| `.claude/rules/sql.md` | Rules that load only when Claude touches `.sql` files |
+| `docs/fields.md` | What each field means |
+| `scripts/` + `tests/` | Logic that never changes, as code with a test |
+| `plan.md` | Goal, source of truth, check query |
 
-```
-.
-├── CLAUDE.md                 # project DNA — loaded into every session
-├── .mcp.json                 # outside tools (MCP servers)
-├── .claude/
-│   ├── settings.json         # wires the hooks + permissions
-│   ├── context/              # reference modules, pulled in on demand
-│   ├── skills/               # plan · implement · validate · review
-│   ├── agents/               # code-reviewer sub-agent
-│   └── hooks/                # security · lint · stop-validation
-└── ralph/                    # the loop: run a spec to done, hands-off
-    ├── ralph.sh              # bash driver
-    ├── ralph.py              # python driver: worktree isolation + parallel runs
-    ├── PROMPT.md
-    ├── tasks.example.md
-    └── example-run/          # a captured run to replay (demo insurance)
-```
+## Workshop exercise: install, diagnose, strengthen (25 min)
 
-`.claude/context/` ships template modules — `architecture` · `auth` · `testing`
-· `timezones` — so `CLAUDE.md` stays light and the deep stuff loads on demand.
+**Before:** VS Code with the Claude Code extension (latest version) and Python 3 (the guard hook runs on it).
 
-### The two steering directions (feedforward + feedback)
-- **Feedforward — before it acts:** `CLAUDE.md`, `.claude/context/*`, and the
-  skills give the model the rules up front, so it's likelier to get it right the
-  first time.
-- **Feedback — after it acts:** the hooks are sensors. They run automatically and
-  **shout problems back into the loop** — a lint after every edit, a security
-  guard that denies dangerous actions, and a stop-gate that won't let the agent
-  "finish" until the checks actually pass.
+### 1. Install (3 min)
+In VS Code: Open Folder → create an empty folder (e.g. `my-task`) → Open → Trust.
+Open the Claude panel and ask in plain words:
+> Clone github.com/itay12h/harness-starter, branch cloudinary, into this folder (not a subfolder).
 
-## Quick start
+Click Yes when it asks to run `git clone`. Then start a new chat (+) so the
+skills load, and type `/`: you should see `harvest`.
 
-```bash
-git clone <this-repo> my-project && cd my-project
-claude                       # open Claude Code here
-```
+### 2. Diagnose (10 min)
+> /harvest My past work is in: _<your folders>_
 
-Then try the flow:
+Three sub-agents scan in parallel: your Claude Code history, the skills you
+already have, your folders. Claude may ask to read `~/.claude`: allow it.
+`recommendations.md` lists what to build, tagged script, skill or agent.
+Claude Desktop and claude.ai chats live on the server, so harvest reads Claude
+Code history only.
 
-1. **Plan** — ask Claude to use the `plan` skill on a small task. It writes a
-   plan to `plans/<slug>.md`. **Read every line before you continue.**
-2. **Implement** — the `implement` skill executes the plan task by task.
-3. **Validate** — the `validate` skill (and the `Stop` hook) run your gate.
-4. **Review** — the `review` skill delegates to the `code-reviewer` sub-agent.
+### 3. Strengthen (12 min)
+Pick one of the top 3 and ask Claude to build it into the harness:
+> Build #1 from recommendations.md.
 
-## Run the loop (Ralph)
+A sub-agent goes in `.claude/agents/`, a skill in `.claude/skills/`, a script
+with a test in `scripts/`. Then run it once.
 
-Hand it a spec and walk away. It works one task at a time with fresh context each
-round, commits every step, and stops when it writes `DONE.txt` — or when it hits
-the hard cap.
+**Done = one new thing in your harness.**
 
-```bash
-cp ralph/tasks.example.md ralph/tasks.md   # your task list
-bash ralph/ralph.sh 8                       # bash · max 8 rounds — always cap it
-python3 ralph/ralph.py --max 8              # python · adds worktree + parallel
-```
+## Separate step: audit your instructions
 
-For **isolated / parallel** runs, `ralph.py --worktree` gives each run its own git
-branch and working copy so you can launch several at once. A worked **captured
-run** lives in `ralph/example-run/` as demo insurance. Full docs: `ralph/README.md`.
+Not part of the exercise above. Built into Claude Code (2.1.283 or later):
+> /doctor prompt-audit
 
-Three rules keep this loop honest: a **checkable goal**, a **hard stop**, and a
-**separate checker**. All three are wired in (the validate gate, the iteration
-cap, and the code-reviewer sub-agent). See `ralph/PROMPT.md`.
+It reads CLAUDE.md, rules, skills and sub-agents, finds stale paths,
+contradictions and lines the current model no longer needs, and proposes a
+diff. It changes nothing until you say so.
 
-## Make it yours
+## Clone blocked? Backup prompt
 
-- Rewrite `CLAUDE.md` for your project. Keep it lean (200–500 lines). Every rule
-  should trace back to a real mistake the agent made.
-- Point the hooks' `validate` step at your real test command
-  (`.claude/hooks/stop_validate.py`).
-- Add MCP servers in `.mcp.json`.
-- Delete what you don't need. Each piece is a bet on something the model can't do
-  alone yet — when it can, cut the piece.
+On some company laptops cloning from a personal GitHub is blocked. Open an
+empty folder in VS Code, open the Claude panel, and paste this. It builds the
+same harness by hand (about 3 minutes):
 
----
+> Build a data-team harness in this empty folder, for Snowflake analysts. Create:
+> 1. `CLAUDE.md` (under 60 lines): anchor task placeholder; source of truth is
+>    Snowflake tables, never exports or other artifacts; field meanings live in
+>    `docs/fields.md`; production is read-only, writes go only to `SANDBOX_<name>`;
+>    every number needs the check query in `plan.md` to pass; fixed logic goes in
+>    `scripts/` with a test.
+> 2. `.claude/settings.json` with a PreToolUse hook on `Bash|mcp__.*` that runs
+>    `.claude/hooks/security_guard.py`. The script reads the tool input as JSON from
+>    stdin and exits 2 (blocked) on INSERT, UPDATE…SET, DELETE, MERGE, TRUNCATE, DROP,
+>    CREATE, ALTER or COPY INTO aimed at any schema not starting with SANDBOX_, DEV or
+>    SCRATCH. Also deny Read and Edit of `.env`.
+> 3. `.claude/skills/plan/SKILL.md`: interview me first, then write `plan.md` at the
+>    root with Goal, Source of truth, Check query, Steps, and AI vs code.
+> 4. `.claude/agents/data-reviewer.md`: read-only (Read, Grep, Glob), checks work
+>    against plan.md and docs/fields.md, returns findings most severe first.
+> 5. `docs/fields.md`, `scripts/` and
+>    `tests/` folders, and a `.gitignore` with `CLAUDE.local.md`,
+>    `.claude/settings.local.json`, `.env`.
+> 6. `git init` and a first commit.
+> Then tell me to start a new chat so the skills load.
 
-Built for the **Claude Code Workshop**. This is **original template code** — a
-clean re-implementation of the harness patterns, so you can license and share it
-however you like. It was *informed by*, not copied from, Cole Medin's
-[harness-engineering-demo](https://github.com/coleam00/harness-engineering-demo)
-(which ships with no license, so nothing was lifted verbatim). Concept credit:
-Cole Medin, Addy Osmani, Birgitta Böckeler, and Geoffrey Huntley (the Ralph loop).
-For the full battle-tested app + harness, clone Cole's repo directly.
+After that, `/harvest` is only in the full repo, so ask Claude instead: "Look at my folders and suggest one agent, skill or
+script worth building here."
+
+## Extra: the Ralph loop (advanced)
+
+`ralph/` runs a task list to done, one task per fresh session, with a hard cap
+on rounds. Each round reads the task list, does one task, runs the gate, and
+stops. See `ralph/README.md`.

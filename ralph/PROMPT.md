@@ -6,7 +6,7 @@ Everything you need is in the files. Do NOT try to finish everything at once.
 ## Each run
 
 1. Read `ralph/tasks.md` and pick the **first unchecked** task.
-2. Read `CLAUDE.md` and any relevant `.claude/context/*.md`.
+2. Read `CLAUDE.md` and any relevant `docs/*.md`.
 3. Complete that one task. Make the smallest change that does it.
 4. **Validate** it — run the gate from `CLAUDE.md`. If it fails, fix it this run.
 5. Check the box in `ralph/tasks.md` and append a short line to `reports/ralph.md`

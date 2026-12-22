@@ -4,7 +4,7 @@
 # Usage:  bash ralph/ralph.sh [MAX_ITERATIONS]     (default 8)
 #
 # Three rules keep this honest: a checkable goal (the gate), a hard stop (MAX),
-# and a separate checker (the code-reviewer sub-agent). Never remove the cap.
+# and a separate checker (the data-reviewer sub-agent). Never remove the cap.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
